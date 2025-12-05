@@ -10,7 +10,8 @@ ENV/
 .venv
 
 # Streamlit
-.streamlit/
+# .streamlit/config.toml은 배포에 필요하므로 포함
+.streamlit/secrets.toml
 
 # Database
 *.db

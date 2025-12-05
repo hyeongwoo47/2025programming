@@ -15,6 +15,17 @@ def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
     
+    # 사용자 테이블
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            name TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
     # 진단 기록 테이블
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS diagnosis_history (
@@ -109,4 +120,29 @@ def get_repair_shops(latitude=None, longitude=None, limit=10):
     results = cursor.fetchall()
     conn.close()
     return results
+
+def create_user(username, password_hash, name):
+    """새 사용자 생성"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute('''
+            INSERT INTO users (username, password_hash, name)
+            VALUES (?, ?, ?)
+        ''', (username, password_hash, name))
+        conn.commit()
+        return True
+    except sqlite3.IntegrityError:
+        return False
+    finally:
+        conn.close()
+
+def get_user(username):
+    """사용자 정보 조회"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT * FROM users WHERE username = ?', (username,))
+    user = cursor.fetchone()
+    conn.close()
+    return user
 

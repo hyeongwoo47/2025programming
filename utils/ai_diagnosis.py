@@ -1,21 +1,48 @@
 import os
 from openai import OpenAI
 import streamlit as st
+from dotenv import load_dotenv
 
-# OpenAI API 키 설정 (환경 변수에서 가져오기)
-# 실제 사용 시 .env 파일에 OPENAI_API_KEY를 설정하세요
-api_key = os.getenv('OPENAI_API_KEY', 'your-api-key-here')
+# .env 파일에서 환경 변수 로드 (로컬 개발용, 에러 발생 시 무시)
+try:
+    load_dotenv()
+except Exception:
+    # .env 파일이 없거나 인코딩 오류가 있어도 계속 진행
+    pass
+
+def get_api_key():
+    """API 키 가져오기 (우선순위: st.secrets > 환경 변수 > .env)"""
+    # 1. Streamlit Cloud secrets.toml에서 가져오기 (최우선)
+    try:
+        api_key = st.secrets["OPENAI_API_KEY"]
+        if api_key:
+            return api_key
+    except (KeyError, AttributeError):
+        pass
+    
+    # 2. 환경 변수에서 가져오기
+    api_key = os.getenv('OPENAI_API_KEY')
+    if api_key:
+        return api_key
+    
+    # 3. 기본값 반환
+    return 'your-api-key-here'
+
+# OpenAI API 키 설정
+api_key = get_api_key()
 
 def diagnose_from_text(symptoms, device_type="전자기기"):
     """
     텍스트 증상을 기반으로 AI 진단 수행
     실제로는 OpenAI API를 사용하지만, 여기서는 시뮬레이션 버전 제공
     """
+    # API 키 가져오기 (함수 내에서 매번 호출)
+    current_api_key = get_api_key()
     
     # OpenAI API가 설정되어 있으면 실제 API 사용
-    if api_key and api_key != 'your-api-key-here':
+    if current_api_key and current_api_key != 'your-api-key-here':
         try:
-            client = OpenAI(api_key=api_key)
+            client = OpenAI(api_key=current_api_key)
             prompt = f"""
             다음 전자기기 고장 증상을 분석하고 진단해주세요.
             
